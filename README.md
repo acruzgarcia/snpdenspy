@@ -24,7 +24,7 @@ and the implementation of this package is mainly based on
 
 - *Gallant & Tauchen 1990, A nonparametric approach to nonlinear time series analysis: estimation and simulation*. 
 
-The package implements the theoretical framework suggested in the paper. It offers efficient computational tools for density estimation, fitting, and sampling from SNP distributions, which are a powerful alternative to other nonparametric approaches (i.e. KDE), as well as to provide an easy way to integrate these densities into more complex models, such as a time series one.
+The package implements the theoretical framework suggested in the paper. It offers efficient computational tools for density estimation, fitting, and sampling from SNP distributions, which are a powerful alternative to other nonparametric approaches as Kernel-based densities (KDE), Gaussian mixtures models (GMM) etc. The package also offers an easy way to integrate these densities into more complex time series models (See [examples](examples/)).
 
 ## SNP Distributions' key benefits
 
@@ -222,9 +222,48 @@ Key features:
 
 ## Sampling Method
 
-The package implements an efficient accept-reject sampling algorithm for generating random variates from SNP distributions described in the cited paper from Gallant & Tauchen 1990. The method uses a mixture of chi-squared distributions as the envelope, which is computationally superior to sampling via inverse CDF (root-finding on the CDF function) and particularly efficient for SNP distributions with moderate to high number of coefficients.
+The package uses the acceptance-rejection algorithm of Gallant & Tauchen (1990) to sample without numerically inverting the CDF. For a standardized SNP variable, write the density's Hermite polynomial and its square in monomial form:
 
-The sampling method is implemented for both `SNPSimpleDistribution` and `SNPDistribution`. The following code shows a usage example of the method highlighting its superior performance versus inverting the CDF via root-finding.
+$$
+f_Z(z)=\frac{\phi(z)P_K(z)^2}{C},\qquad
+P_K(z)=1+\sum_{k=1}^{K}c_kH_k(z),\qquad
+Q(z)=P_K(z)^2=\sum_{m=0}^{2K}b_mz^m.
+$$
+
+Taking the absolute value of each monomial coefficient gives a polynomial envelope:
+
+$$
+S(|z|)=\sum_{m=0}^{2K}|b_m||z|^m,\qquad Q(z)\leq S(|z|).
+$$
+
+Thus the target density is bounded by an envelope proportional to $\phi(z)S(|z|)$. To sample from this envelope, consider the radius $r=|z|$. For each $m$, the radial term $r^m e^{-r^2/2}$ is proportional to a chi density with $m+1$ degrees of freedom:
+
+$$
+f_{\chi_{m+1}}(r)
+=\frac{r^m e^{-r^2/2}}{A_m},\qquad
+A_m=2^{(m-1)/2}\Gamma\left(\frac{m+1}{2}\right),\quad r\geq0.
+$$
+
+Here, $A_m$ is the factor that converts the radial monomial into a normalized chi density. The contribution of component $m$ to the envelope's total mass is proportional to $|b_m|A_m$, so the normalized mixture weight is
+
+$$
+w_m=\frac{|b_m|A_m}{\sum_{j=0}^{2K}|b_j|A_j},\qquad m=0,\ldots,2K.
+$$
+
+To generate a candidate:
+
+1. Draw the mixture index $M\in\{0,\ldots,2K\}$ with probabilities $w_0,\ldots,w_{2K}$. Thus $M$ identifies which chi component is used.
+2. Draw $Y\sim\chi^2_{M+1}$ and an independent sign $B\in\{-1,+1\}$, each with probability $1/2$. Then $|B\sqrt{Y}|$ has a chi distribution with $M+1$ degrees of freedom.
+3. Set $Z=B\sqrt{Y}$ and accept it with probability
+
+$$
+\alpha(Z)=\frac{Q(Z)}{S(|Z|)}
+=\frac{P_K(Z)^2}{\sum_{m=0}^{2K}|b_m||Z|^m}.
+$$
+
+If the candidate is rejected, repeat the steps. Once accepted, transform it to the original location and scale: $X=\mu+\sigma Z$. This is an exact acceptance-rejection sampler; its efficiency depends on the tightness of the polynomial envelope.
+
+The method is implemented for both `SNPSimpleDistribution` and `SNPDistribution`. The example below compares it with inverse-CDF sampling.
 
 ```python
 import numpy as np
