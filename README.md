@@ -569,8 +569,8 @@ $$
 \mathrm{BIC}(K) = -2\ell_K + d_K\log n,\qquad
 S_K =
 \begin{cases}
-\mathrm{BIC}(K), & \texttt{criterion="bic"},\\
-\mathrm{BIC}(K)-2\log \pi_K, & \texttt{criterion="bic\_prior"},
+\mathrm{BIC}(K), & \text{standard BIC},\\
+\mathrm{BIC}(K)-2\log \pi_K, & \text{BIC with an order prior},
 \end{cases}
 $$
 
