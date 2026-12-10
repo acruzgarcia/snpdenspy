@@ -1,6 +1,6 @@
 import math
 import numpy as np
-from scipy.optimize import minimize, NonlinearConstraint
+from scipy.optimize import OptimizeResult, minimize, NonlinearConstraint
 
 from snpdenspy.hermite.hermite_funcs import hermite_polys_eval
 from snpdenspy.snp.snp_eval_functions import snp_norm_constant
@@ -173,13 +173,13 @@ def snp_fit_mle(
 
     """
     x = np.asarray(x, dtype=float).reshape(-1)
-    if K <= 0:
-        raise ValueError("K must be a positive integer.")
+    if K < 0:
+        raise ValueError("K must be a non-negative integer.")
 
     use_external_loc_scale = loc_scale_fn is not None
 
     constraints = None
-    if constrain_std_moments:
+    if constrain_std_moments and K > 0:
         constraints = NonlinearConstraint(
             lambda p: _std_moment_constraints_from_c(p[:K]),
             lb=np.array([0.0, 1.0], dtype=float),
@@ -194,10 +194,48 @@ def snp_fit_mle(
 
     loc_scale_kwargs = {} if loc_scale_kwargs is None else dict(loc_scale_kwargs)
 
+    if K == 0 and not use_external_loc_scale:
+        loc = (
+            float(np.mean(x))
+            if fit_loc or initial_loc is None
+            else float(initial_loc)
+        )
+        scale = (
+            float(np.sqrt(np.mean((x - loc) ** 2)))
+            if fit_scale
+            else float(np.std(x, ddof=1) if initial_scale is None else initial_scale)
+        )
+        if not np.isfinite(loc):
+            raise ValueError("loc must be finite.")
+        if not np.isfinite(scale) or scale <= 0.0:
+            raise ValueError("scale must be positive and finite.")
+
+        params = []
+        if fit_loc:
+            params.append(loc)
+        if fit_scale:
+            params.append(scale)
+        result = OptimizeResult(
+            x=np.asarray(params, dtype=float),
+            fun=-float(np.sum(norm.logpdf(x, loc=loc, scale=scale))),
+            success=True,
+            message="Closed-form Gaussian maximum likelihood fit.",
+        )
+        return {
+            "c": c0,
+            "loc": loc,
+            "scale": scale,
+            "success": True,
+            "message": result.message,
+            "opt_result": result,
+        }
+
     if use_external_loc_scale:
         if loc_scale_params0 is None:
             raise ValueError("loc_scale_params0 must be provided when loc_scale_fn is used.")
         loc_scale_params0 = np.asarray(loc_scale_params0, dtype=float).reshape(-1)
+        if loc_scale_params0.size == 0:
+            raise ValueError("loc_scale_params0 must not be empty.")
         p0 = np.concatenate([c0, loc_scale_params0])
     else:
         loc0 = float(np.mean(x)) if initial_loc is None else float(initial_loc)

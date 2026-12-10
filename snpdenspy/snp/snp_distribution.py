@@ -1,5 +1,11 @@
+import warnings
+from dataclasses import dataclass
+from numbers import Integral
+from typing import Any, Dict
+
 import numpy as np
 from scipy.optimize import brentq
+from scipy.special import logsumexp
 
 from snpdenspy.snp.snp_eval_functions import (
     pdf_std_eval,
@@ -15,6 +21,18 @@ from snpdenspy.snp.snp_fit_mm import snp_fit_moment_matching
 from snpdenspy.snp.snp_fit_mle import snp_fit_mle
 from snpdenspy.snp.snp_sampler import snp_sampler
 
+
+@dataclass
+class OrderSelectionResult:
+    K: int
+    fit: Dict[str, Any]
+    scores: Dict[int, float]
+    loglik: Dict[int, float]
+    probabilities: Dict[int, float]
+    fits: Dict[int, Dict[str, Any]]
+    parameter_counts: Dict[int, int]
+
+
 class SNPDistribution:
     """
     Semi-nonparametric distribution with Hermite polynomial squared expansion.
@@ -28,8 +46,8 @@ class SNPDistribution:
     def __init__(self, K: int):
         if K is None:
             raise ValueError("K (number of Hermite coefficients) must be provided.")
-        if K <= 0:
-            raise ValueError("K must be a positive integer.")
+        if K < 0:
+            raise ValueError("K must be a non-negative integer.")
         self.K = int(K)
 
     # --- public API ------------------------------------------------------- #
@@ -203,6 +221,134 @@ class SNPDistribution:
             return res
         # returns a tuple as scipy's fit method does
         return (res["c"], loc_fit, scale_fit)
+
+    @classmethod
+    def select_order_K(
+        cls,
+        x,
+        K_candidates,
+        *,
+        criterion: str = "bic",
+        log_prior=None,
+        **fit_kwargs,
+    ) -> OrderSelectionResult:
+        """
+        Select an SNP order using BIC or BIC adjusted by an order log-prior.
+
+        Returns candidate fits, their scores, maximized log-likelihoods,
+        parameter counts, and normalized BIC-based approximate order weights.
+        K=0 is treated as a Gaussian model. If an optimizer returns a finite
+        result without convergence, its last iterate is retained with a warning.
+        """
+        criterion = str(criterion).lower()
+        if criterion not in {"bic", "bic_prior"}:
+            raise ValueError("criterion must be 'bic' or 'bic_prior'.")
+        if criterion == "bic" and log_prior is not None:
+            raise ValueError("log_prior is only valid when criterion='bic_prior'.")
+        if not bool(fit_kwargs.pop("return_opt_result", True)):
+            raise ValueError("select_order_K requires optimizer results internally.")
+
+        data = np.asarray(x, dtype=float).reshape(-1)
+        if data.size == 0 or not np.all(np.isfinite(data)):
+            raise ValueError("x must contain at least one finite observation.")
+        try:
+            raw_candidates = list(K_candidates)
+        except TypeError as error:
+            raise ValueError("K_candidates must be a non-empty sequence of integers.") from error
+        if not raw_candidates:
+            raise ValueError("K_candidates must contain at least one order.")
+        if any(
+            isinstance(K, (bool, np.bool_)) or not isinstance(K, Integral) or K < 0
+            for K in raw_candidates
+        ):
+            raise ValueError("K_candidates must contain distinct non-negative integers.")
+        candidates = [int(K) for K in raw_candidates]
+        if len(set(candidates)) != len(candidates):
+            raise ValueError("K_candidates must not contain duplicates.")
+
+        if log_prior is None:
+            prior_values = np.zeros(len(candidates), dtype=float)
+        elif isinstance(log_prior, dict):
+            missing = [K for K in candidates if K not in log_prior]
+            if missing:
+                raise ValueError(f"log_prior is missing candidate orders: {missing}.")
+            prior_values = np.asarray([log_prior[K] for K in candidates], dtype=float)
+        else:
+            prior_values = np.asarray(log_prior, dtype=float)
+            if prior_values.shape != (len(candidates),):
+                raise ValueError("log_prior must align with K_candidates.")
+        if np.any(np.isnan(prior_values)) or np.any(np.isposinf(prior_values)):
+            raise ValueError("log_prior values must be finite or negative infinity.")
+        if np.all(np.isneginf(prior_values)):
+            raise ValueError("At least one candidate must have a finite log_prior.")
+
+        fits = {}
+        loglik = {}
+        parameter_counts = {}
+        scores = {}
+        for K, candidate_log_prior in zip(candidates, prior_values):
+            fit = cls(K).fit_mle(
+                x=data,
+                return_opt_result=True,
+                **fit_kwargs,
+            )
+            if not fit["success"]:
+                warnings.warn(
+                    f"MLE for K={K} did not converge ({fit['message']}); "
+                    "using its last optimizer iterate to calculate the order score.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+
+            candidate_loglik = -float(fit["opt_result"].fun)
+            if not np.isfinite(candidate_loglik):
+                raise RuntimeError(f"MLE for K={K} produced a non-finite log-likelihood.")
+            fits[K] = fit
+            loglik[K] = candidate_loglik
+
+            if fit_kwargs.get("loc_scale_fn") is not None:
+                external_params = np.asarray(fit["external_params"]).reshape(-1)
+                bounds = fit_kwargs.get("loc_scale_bounds")
+                if bounds is None:
+                    n_external = external_params.size
+                else:
+                    n_external = sum(
+                        not (lower is not None and upper is not None and lower == upper)
+                        for lower, upper in bounds
+                    )
+                n_params = K + n_external
+            else:
+                n_params = (
+                    K
+                    + int(bool(fit_kwargs.get("fit_loc", True)))
+                    + int(bool(fit_kwargs.get("fit_scale", True)))
+                )
+            if fit_kwargs.get("constrain_std_moments", False):
+                n_params -= min(2, K)
+            parameter_counts[K] = n_params
+
+            bic = -2.0 * candidate_loglik + n_params * np.log(data.size)
+            score = float(bic - 2.0 * candidate_log_prior)
+            if np.isnan(score) or np.isneginf(score):
+                raise ValueError(f"log_prior produced an invalid score for K={K}.")
+            scores[K] = score
+
+        log_weights = np.asarray([-0.5 * scores[K] for K in candidates])
+        normalized_log_weights = log_weights - logsumexp(log_weights)
+        probabilities = {
+            K: float(np.exp(weight))
+            for K, weight in zip(candidates, normalized_log_weights)
+        }
+        selected_K = min(candidates, key=scores.__getitem__)
+        return OrderSelectionResult(
+            K=selected_K,
+            fit=fits[selected_K],
+            scores=scores,
+            loglik=loglik,
+            probabilities=probabilities,
+            fits=fits,
+            parameter_counts=parameter_counts,
+        )
     
     # --- helpers ---------------------------------------------------------- #
     def _validate_params(self, c, loc: float, scale: float):

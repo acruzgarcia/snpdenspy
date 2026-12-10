@@ -1,6 +1,6 @@
 
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import OptimizeResult, least_squares
 
 from .snp_moments import (
     EZr_Hn_matrix,
@@ -32,6 +32,33 @@ def snp_fit_moment_matching(
     """
 
     x = np.asarray(x, dtype=float)
+    if K < 0:
+        raise ValueError("K must be a non-negative integer.")
+    if K == 0:
+        loc = float(np.mean(x)) if fit_loc_scale else None
+        scale = (
+            float(np.sqrt(np.mean((x - loc) ** 2)))
+            if fit_loc_scale
+            else None
+        )
+        if fit_loc_scale and (
+            not np.isfinite(loc) or not np.isfinite(scale) or scale <= 0.0
+        ):
+            raise ValueError("A finite location and positive scale are required.")
+        result = OptimizeResult(
+            x=np.asarray([loc, scale], dtype=float) if fit_loc_scale else np.empty(0),
+            success=True,
+            message="Closed-form Gaussian moment fit.",
+        )
+        return {
+            "c": np.empty(0, dtype=float),
+            "loc": loc,
+            "scale": scale,
+            "success": True,
+            "message": result.message,
+            "opt_result": result,
+        }
+
     # We fit as many moments as order of the poly + 2 (loca and scale, or 0 and 1) 
     n_moments_to_fit = K + 2
     moments_to_fit =  range(1, n_moments_to_fit + 1)

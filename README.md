@@ -157,6 +157,8 @@ $$
 This class inherits from `scipy.stats.rv_continuous`, providing seamless integration with SciPy's statistical distributions framework. It supports exactly 5 Hermite coefficients ($` c_1 `$ to $` c_5 `$) and implements standard methods like `_pdf`, 
 `_cdf`, `_ppf`, `_logpdf`, `_munp` and `_rvs`. However, it does not include overriden fitting algorithms, so its `fit` method rely on `rv_continuous` implementation. `_ppf` implementation relies on the `_cdf` implementation and a root-finding algorithm.
 
+`SNPSimpleDistribution` is intended primarily for testing and SciPy-compatibility checks; use `SNPDistribution` for fitting and general-purpose work.
+
 Key features:
 - Inherits from `rv_continuous` for compatibility
 - Fixed to 5 coefficients
@@ -486,6 +488,61 @@ plt.show()
 ```
 
 ![alt text](https://github.com/acruzgarcia/snpdenspy/blob/main/images/qqplots_AR1.png)
+
+### SNP Order Selection
+
+`SNPDistribution.select_order_K` fits each candidate order and selects the order with the lowest score. Candidate order `K=0` is treated as a Gaussian model. The returned `OrderSelectionResult` contains the selected order (`K`), selected fit (`fit`), and dictionaries of per-order fits, log-likelihoods, scores, parameter counts, and normalized BIC-based approximate model probabilities.
+
+Pass the same fitting options as for `fit_mle` as keyword arguments (for example, `fit_loc`, `fit_scale`, `constrain_std_moments`, and external location/scale options). Internally, the selector calls `SNPDistribution(K).fit_mle(...)` for each candidate and requires the optimizer results to calculate the scores.
+
+If an optimizer stops before convergence but returns a finite result, the selector warns and uses the last iterate to calculate that candidate's score rather than aborting selection. Check `result.fits[K]["success"]` and `result.fits[K]["message"]` for each candidate; scores and any selected fit from a non-converged optimization are provisional.
+
+```python
+K_candidates = list(range(0, 7))
+result = SNPDistribution.select_order_K(
+    x=x,
+    K_candidates=K_candidates,
+    criterion="bic",
+    fit_loc=True,
+    fit_scale=True,
+)
+
+print("Selected K:", result.K)
+print("Selected fit:", result.fit)
+print("Approximate model probabilities:", result.probabilities)
+```
+
+To adjust the scores by an order prior, pass log probabilities aligned with `K_candidates` (or a dictionary keyed by candidate order) and choose `criterion="bic_prior"`:
+
+```python
+log_prior = -np.log(2.0) * np.asarray(K_candidates)
+result = SNPDistribution.select_order_K(
+    x=x,
+    K_candidates=K_candidates,
+    criterion="bic_prior",
+    log_prior=log_prior,
+)
+```
+
+The returned `scores[K]` is the criterion minimized by the selector:
+
+$$
+\operatorname{BIC}(K) = -2\ell_K + d_K\log n,\qquad
+\operatorname{score}(K) =
+\begin{cases}
+\operatorname{BIC}(K), & \texttt{criterion="bic"},\\
+\operatorname{BIC}(K)-2\log \pi_K, & \texttt{criterion="bic\_prior"},
+\end{cases}
+$$
+
+where $\ell_K$ is the candidate's maximized log-likelihood, $d_K$ is its counted number of free parameters, $n$ is the sample size, and $\pi_K$ is the supplied order prior. For either criterion, the returned probabilities are
+
+$$
+p_K \approx \frac{\exp(-\tfrac{1}{2}\,\text{scores}[K])}
+{\sum_{J \in \mathcal{K}} \exp(-\tfrac{1}{2}\,\text{scores}[J])},
+$$
+
+where $\mathcal{K}$ is the set of candidate orders. These are approximate, not exact Bayesian posterior probabilities: BIC approximates the model evidence using a large-sample approximation rather than exactly integrating over each model's parameters. When external location/scale parameters are supplied, their free dimensions are counted; moment constraints reduce the parameter count.
 
 Please check the [notebooks](notebooks/) and [examples](examples/) for more examples.
 
