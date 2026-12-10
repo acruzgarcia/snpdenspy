@@ -1,6 +1,7 @@
 # Ignore all dotfiles and dot-directories
 .*
 !.gitignore
+!.gitattributes
 TODO.md
 
 # Python bytecode
