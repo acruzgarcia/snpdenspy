@@ -491,7 +491,7 @@ plt.show()
 
 ### SNP Order Selection
 
-`SNPDistribution.select_order_K` fits each candidate order and selects the order with the lowest score. Candidate order `K=0` is treated as a Gaussian model. The returned `OrderSelectionResult` contains the selected order (`K`), selected fit (`fit`), and dictionaries of per-order fits, log-likelihoods, scores, parameter counts, and normalized BIC-based approximate model probabilities.
+`SNPDistribution.select_order_K` fits each candidate order and selects the order with the lowest BIC-based score, optionally adjusted by an order prior. Candidate order `K=0` is treated as a Gaussian model. The returned `OrderSelectionResult` contains the selected order (`K`), selected fit (`fit`), and dictionaries of per-order fits, log-likelihoods, scores, parameter counts, and normalized BIC-based approximate model probabilities.
 
 Pass the same fitting options as for `fit_mle` as keyword arguments (for example, `fit_loc`, `fit_scale`, `constrain_std_moments`, and external location/scale options). Internally, the selector calls `SNPDistribution(K).fit_mle(...)` for each candidate and requires the optimizer results to calculate the scores.
 
@@ -527,11 +527,11 @@ result = SNPDistribution.select_order_K(
 The returned `scores[K]` is the criterion minimized by the selector:
 
 $$
-\operatorname{BIC}(K) = -2\ell_K + d_K\log n,\qquad
-\operatorname{score}(K) =
+\mathrm{BIC}(K) = -2\ell_K + d_K\log n,\qquad
+S_K =
 \begin{cases}
-\operatorname{BIC}(K), & \texttt{criterion="bic"},\\
-\operatorname{BIC}(K)-2\log \pi_K, & \texttt{criterion="bic\_prior"},
+\mathrm{BIC}(K), & \texttt{criterion="bic"},\\
+\mathrm{BIC}(K)-2\log \pi_K, & \texttt{criterion="bic\_prior"},
 \end{cases}
 $$
 
