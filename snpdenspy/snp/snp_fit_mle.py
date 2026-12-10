@@ -1,6 +1,7 @@
 import math
 import numpy as np
 from scipy.optimize import OptimizeResult, minimize, NonlinearConstraint
+from scipy.stats import norm
 
 from snpdenspy.hermite.hermite_funcs import hermite_polys_eval
 from snpdenspy.snp.snp_eval_functions import snp_norm_constant
