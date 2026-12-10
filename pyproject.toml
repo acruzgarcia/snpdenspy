@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "snpdenspy"
-version = "0.3.0"
+version = "0.4.0"
 description = "Nonparametric statistical methods for probability density estimation"
 keywords = ["nonparametric statistics", "density estimation", "probability density functions", "SNP"]
 readme = "README.md"
