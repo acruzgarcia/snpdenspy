@@ -4,16 +4,6 @@
 [![PyPI version fury.io](https://img.shields.io/pypi/v/snpdenspy.svg)](https://pypi.org/project/snpdenspy/)
 [![PyPI pyversions](https://img.shields.io/pypi/pyversions/snpdenspy.svg)](https://www.python.org/)
 
-## Installation 
-
-The package is uploaded at https://pypi.org/project/snpdenspy/, so
-
-```python
-python -m pip install snpdenspy
-
-```
-from the command line will install the last version uploaded to pypi. 
-
 ## Introduction
 
 The `snpdenspy` package provides a Python implementation for the family of probability density functions known as semi-nonparametric (SNP). This family of densities arose from the seminal work in
@@ -24,17 +14,29 @@ and the implementation of this package is mainly based on
 
 - *Gallant & Tauchen 1990, A nonparametric approach to nonlinear time series analysis: estimation and simulation*. 
 
-The package implements the theoretical framework suggested in the paper. It offers efficient computational tools for density estimation, fitting, and sampling from SNP distributions, which are a powerful alternative to other nonparametric approaches as Kernel-based densities (KDE), Gaussian mixtures models (GMM) etc. The package also offers an easy way to integrate these densities into more complex time series models (See [examples](examples/)).
+SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed.  They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
 
-## SNP Distributions' key benefits
+The package implements the theoretical framework suggested in the paper. It offers efficient computational tools for density estimation, fitting, and sampling from SNP distributions. The package also offers an easy way to integrate these densities into more complex time series models (See [AR1-SNP](notebooks/example_AR1_t_noise_fit.ipynb) or [GARCH11-SNP](notebooks/example_GARCH11_SNP.ipynb)).
+
+### SNP Distributions' key benefits
 
 SNP distributions offer several key benefits:
 
-- **Nonparametric flexible approach**: Allow for general and rich density shapes, without overfitting when the polynomial degree is low.
+- **Nonparametric flexible and parsimonious approach**: Allow for general and rich density shapes, increasing less the number of parameters compared to other nonparametric alternatives.
 - **Analytical tractability**: Closed-form expressions for PDF, CDF, and moments.
 - **Computational Efficiency**: Fast evaluation and sampling compared to fully nonparametric methods.
-- **Interpretability**: The set of coefficients can be easily transformed to the to ones defining the Edgeworth-Sargan family of densities, whose coefficients have a clear statistical interpretations related to density deviations from normality.
-- **Integration**: Seamless integration with SciPy's ecosystem (specially `SNPSimpleDistribution`)
+- **Interpretability**: The (unsquared monomial) coefficients have a clear statistical interpretation related to density deviations from normality.
+- **Integration**: The objects reproduces the SciPy's interfaces to easy its integration.
+
+## Installation 
+
+The package is uploaded at https://pypi.org/project/snpdenspy/, so
+
+```python
+python -m pip install snpdenspy
+
+```
+from the command line will install the last version uploaded to pypi. 
 
 ## Mathematical Formulation
 
