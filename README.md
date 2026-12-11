@@ -14,7 +14,7 @@ and the implementation of this package is mainly based on
 
 - *Gallant & Tauchen 1990, A nonparametric approach to nonlinear time series analysis: estimation and simulation*. 
 
-SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed.  They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
+SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed (See [SNP densities](notebooks/snp_density_shapes_by_order.ipynb) for explanation on the functional form). They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
 
 The package implements the theoretical framework suggested in the paper. It offers efficient computational tools for density estimation, fitting, and sampling from SNP distributions. The package also offers an easy way to integrate these densities into more complex time series models (See [AR1-SNP](notebooks/example_AR1_t_noise_fit.ipynb) or [GARCH11-SNP](notebooks/example_GARCH11_SNP.ipynb)).
 
