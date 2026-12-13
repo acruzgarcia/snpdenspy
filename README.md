@@ -15,7 +15,7 @@ and the implementation of this package is mainly based on
 - *Gallant & Tauchen 1990, A nonparametric approach to nonlinear time series analysis: estimation and simulation*. 
 
 
-SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed (See [SNP densities](notebooks/snp_density_shapes_by_order.ipynb) for explanation on the functional form). They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
+SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed (See [SNP densities](notebooks/snp_density_shapes_by_order.ipynb) for intuition on the functional form). They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
 
 The package implements the theoretical framework suggested in the paper. It offers efficient computational tools for density estimation, fitting, and sampling from SNP distributions. The package also offers an easy way to integrate these densities into more complex time series models (See [AR1-SNP](notebooks/example_AR1_t_noise_fit.ipynb) or [GARCH11-SNP](notebooks/example_GARCH11_SNP.ipynb)).
 
@@ -23,11 +23,11 @@ The package implements the theoretical framework suggested in the paper. It offe
 
 SNP distributions offer several key benefits:
 
-- **Nonparametric flexible and parsimonious approach**: Allow for general and rich density shapes, increasing less the number of parameters compared to other nonparametric alternatives.
+- **Nonparametric flexible and parsimonious approach**: Allow for general and rich density shapes reducing the number of parameters compared to other nonparametric alternatives.
 - **Analytical tractability**: Closed-form expressions for PDF, CDF, and moments.
 - **Computational Efficiency**: Fast evaluation and sampling compared to fully nonparametric methods.
 - **Interpretability**: The (unsquared monomial) coefficients have a clear statistical interpretation related to density deviations from normality.
-- **Integration**: The objects reproduces the SciPy's interfaces to easy its integration.
+- **Integration**: The objects reproduces the SciPy's interfaces.
 
 ## Installation 
 
@@ -40,9 +40,7 @@ from the command line will install the last version uploaded to pypi.
 
 ## Mathematical Formulation
 
-The SNP density of a variable $`X`$ is formulated as an expansion of the standard normal density using a polynomial. 
-
-**Note:** This package uses a Hermite-basis representation of the SNP polynomial for computational convenience. See [Hermite vs. monomial basis](notebooks/hermite_vs_monomial_basis.ipynb) for details.
+The SNP density of a variable $`X`$ is formulated as an expansion of the standard normal density using a polynomial. This package uses a Hermite-basis representation of the SNP polynomial for computational convenience. See [Hermite vs. monomial basis](notebooks/hermite_vs_monomial_basis.ipynb) for details.
 
 Thus, for the standardized variable $`Z=\frac{X-\mu}{\sigma}`$, the Probability Density Function (PDF) is given by:
 
