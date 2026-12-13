@@ -1,4 +1,4 @@
-# SNP Density Estimation Package (snpdenspy)
+# Semi-nonparametric Density Estimation Package (snpdenspy)
 
 [![made-with-python](https://img.shields.io/badge/Made%20with-Python-1f425f.svg)](https://www.python.org/)
 [![PyPI version fury.io](https://img.shields.io/pypi/v/snpdenspy.svg)](https://pypi.org/project/snpdenspy/)
@@ -13,6 +13,8 @@ The `snpdenspy` package provides a Python implementation for the family of proba
 and the implementation of this package is mainly based on 
 
 - *Gallant & Tauchen 1990, A nonparametric approach to nonlinear time series analysis: estimation and simulation*. 
+
+**Note:** The cited papers express the SNP polynomial in the monomial basis; this package uses its Hermite-basis form for computational convenience. See [Hermite vs. monomial basis](notebooks/hermite_vs_monomial_basis.ipynb) for details.
 
 SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed (See [SNP densities](notebooks/snp_density_shapes_by_order.ipynb) for explanation on the functional form). They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
 
@@ -34,7 +36,6 @@ The package is uploaded at https://pypi.org/project/snpdenspy/, so
 
 ```python
 python -m pip install snpdenspy
-
 ```
 from the command line will install the last version uploaded to pypi. 
 
