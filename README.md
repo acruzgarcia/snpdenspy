@@ -14,7 +14,6 @@ and the implementation of this package is mainly based on
 
 - *Gallant & Tauchen 1990, A nonparametric approach to nonlinear time series analysis: estimation and simulation*. 
 
-**Note:** This package uses a Hermite-basis representation of the SNP polynomial for computational convenience. See [Hermite vs. monomial basis](notebooks/hermite_vs_monomial_basis.ipynb) for details.
 
 SNP densities flexibly adjust a Gaussian baseline with squared Hermite polynomials while remaining nonnegative. The term “semi-nonparametric” reflects the model’s flexibility to approximate a broad range of density shapes, even though the polynomial degree is fixed (See [SNP densities](notebooks/snp_density_shapes_by_order.ipynb) for explanation on the functional form). They offer a powerful alternative to kernel-based estimators and to Gaussian mixture models (GMM), which are perhaps a closer comparison (See [SNP vs GMM](/notebooks/snp_vs_gaussian_mixture.ipynb)).
 
@@ -41,7 +40,11 @@ from the command line will install the last version uploaded to pypi.
 
 ## Mathematical Formulation
 
-The SNP density of a variable $`X`$ is formulated as an expansion of the standard normal density using probabilistic Hermite polynomials. For the standardized variable $`Z=\frac{X-\mu}{\sigma}`$, the Probability Density Function (PDF) is given by:
+The SNP density of a variable $`X`$ is formulated as an expansion of the standard normal density using a polynomial. 
+
+**Note:** This package uses a Hermite-basis representation of the SNP polynomial for computational convenience. See [Hermite vs. monomial basis](notebooks/hermite_vs_monomial_basis.ipynb) for details.
+
+Thus, for the standardized variable $`Z=\frac{X-\mu}{\sigma}`$, the Probability Density Function (PDF) is given by:
 
 $$
 f_Z(z) = \frac{\phi(z) \left(1 + \sum_{k=1}^{K} c_k H_k(z)\right)^2}{C}
